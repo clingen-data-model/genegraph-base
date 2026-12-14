@@ -110,6 +110,12 @@
       (get-in [::event/data :headers])
       (update-vals #(if (keyword? %) (get env %) %))))
 
+(defn add-header-secrets [event]
+  (update-in
+   event
+   [::event/data :headers]
+   (fn [m] (update-vals m #(if (keyword? %) (get env %) %)))))
+
 (defn embed-secrets-in-source [source-url]
   (if-let [[_ first-section secret second-section] (re-find #"(.*)\{\{(.+)\}\}(.*)" source-url)]
     (str first-section (get env (keyword secret)) second-section)
@@ -228,6 +234,7 @@
   (log/info :fn ::fetch-file-fn
             :source (get-in event [::event/data :source])
             :name  (get-in event [::event/data :name])
+            :headers (get-in event [::event/data :headers])
             :status :started)
   (assoc event
          ::http-status
